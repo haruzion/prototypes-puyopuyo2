@@ -77,11 +77,13 @@
         .ctrl-btn {
             background: #1e293b; border: 2px solid #334155; padding: 12px;
             border-radius: 12px; text-align: center; font-weight: bold; font-size: 14px;
+            user-select: none;
         }
 
         .diff-btn {
             transition: all 0.2s;
             cursor: pointer;
+            user-select: none;
         }
         .diff-btn:hover { transform: translateY(-3px); }
     </style>
@@ -278,7 +280,6 @@
             this.char = { ...CHARS[charName] };
             this.isCPU = isCPU;
             
-            // 難易度によるCPU補正
             if(isCPU) {
                 this.char.speed = DIFF_CONFIG[currentDifficulty].cpuSpeed;
                 this.char.power *= DIFF_CONFIG[currentDifficulty].power;
@@ -557,11 +558,40 @@
         if(type === 'rotL') p1.rotate(-1);
     }
 
-    document.addEventListener('keydown', e => {
-        const map = {ArrowLeft:'left', ArrowRight:'right', ArrowDown:'down', ArrowUp:'up', x:'rotR', z:'rotL', ' ':'up'};
-        if(map[e.key]) { e.preventDefault(); handleInput(map[e.key]); }
-        if(e.key === 'p' || e.key === 'Escape') togglePause();
-    });
+    // ブラウザのショートカット競合を完全に防ぐためのイベントリスナー
+    window.addEventListener('keydown', e => {
+        // 対象となるキーの一覧
+        const targetKeys = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'x', 'X', 'z', 'Z', ' ', 'Escape', 'p', 'P'];
+        
+        if (targetKeys.includes(e.key)) {
+            // ブラウザのデフォルト動作を抑制
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // ポーズ処理
+        if(e.key === 'p' || e.key === 'Escape' || e.key === 'P') {
+            togglePause();
+            return;
+        }
+
+        // ゲーム操作処理
+        const map = {
+            ArrowLeft: 'left',
+            ArrowRight: 'right',
+            ArrowDown: 'down',
+            ArrowUp: 'rotR',
+            x: 'rotR',
+            X: 'rotR',
+            z: 'rotL',
+            Z: 'rotL',
+            ' ': 'up'
+        };
+
+        if(map[e.key]) {
+            handleInput(map[e.key]);
+        }
+    }, { passive: false });
 
     function gameLoop(t) {
         const dt = t - lastT;
